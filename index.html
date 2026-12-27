@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamShield — Fake Message &amp; URL Scanner</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>ScamShield</h1>
+          <p class="subtitle">Fake Message &amp; URL Scanner</p>
+        </div>
+      </div>
+      <div class="status-pill" title="All analysis runs locally on your computer">
+        <span class="pulse-dot"></span>
+        Local &amp; Private • Python Heuristic Engine
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Dashboard KPI Cards -->
+    <section class="stats-grid" aria-label="Scan statistics">
+      <div class="stat-card">
+        <span class="stat-label">Total Scans</span>
+        <strong class="stat-value" id="stat-total">0</strong>
+      </div>
+      <div class="stat-card stat-danger">
+        <span class="stat-label">High Risk</span>
+        <strong class="stat-value" id="stat-high">0</strong>
+      </div>
+      <div class="stat-card stat-safe">
+        <span class="stat-label">Safe / Low Risk</span>
+        <strong class="stat-value" id="stat-safe">0</strong>
+      </div>
+    </section>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Scanner sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Message Scanner
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="url">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        URL Scanner
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Combined Scan
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </button>
+    </nav>
+
+    <!-- Main Workspace Layout -->
+    <div class="workspace-grid" id="scanner-workspace">
+      <section class="panel input-panel">
+        <!-- Message Scanner Panel -->
+        <div class="tab-panel active" id="panel-message">
+          <div class="panel-header">
+            <h2>Fake Message / SMS Scanner</h2>
+            <p>Detect phishing wording, OTP scams, prize lures, urgency traps, and embedded risky links.</p>
+          </div>
+          <form id="form-message" class="scan-form">
+            <label for="msg-sender">Sender Email (optional)</label>
+            <input type="text" id="msg-sender" placeholder="e.g. bank-alerts@gmail.com" autocomplete="off" />
+
+            <label for="msg-text">Message Text</label>
+            <textarea id="msg-text" rows="6" placeholder="Paste the suspicious SMS, WhatsApp, or email text here..."></textarea>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="msg-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="sample-row">
+              <span class="sample-label">Try sample:</span>
+              <button type="button" class="chip" data-sample="msg-phish">Bank Phishing</button>
+              <button type="button" class="chip" data-sample="msg-prize">Lottery Scam</button>
+              <button type="button" class="chip" data-sample="msg-safe">Safe Message</button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Scan Message</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-message">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- URL Scanner Panel -->
+        <div class="tab-panel" id="panel-url">
+          <div class="panel-header">
+            <h2>Fake URL Scanner</h2>
+            <p>Checks HTTPS, raw IP hosts, lookalike brand typosquatting, URL shorteners, risky TLDs, entropy, and optional live DNS/SSL.</p>
+          </div>
+          <form id="form-url" class="scan-form">
+            <label for="url-input">Website URL or Domain</label>
+            <input type="text" id="url-input" placeholder="e.g. http://paypa1-secure-verify.xyz/login" autocomplete="off" />
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="url-live-check" />
+              <span>Run optional live DNS &amp; SSL certificate check (requires internet)</span>
+            </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="url-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="sample-row">
+              <span class="sample-label">Try sample:</span>
+              <button type="button" class="chip" data-sample="url-fake">Fake PayPal</button>
+              <button type="button" class="chip" data-sample="url-ip">IP Login Link</button>
+              <button type="button" class="chip" data-sample="url-safe">Official Site</button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Scan URL</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-url">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Combined Scan Panel -->
+        <div class="tab-panel" id="panel-all">
+          <div class="panel-header">
+            <h2>Combined Message &amp; URL Scan</h2>
+            <p>Submit a message, a URL, or both together to analyze them in one pass.</p>
+          </div>
+          <form id="form-all" class="scan-form">
+            <label for="all-message">Message Text (optional)</label>
+            <textarea id="all-message" rows="4" placeholder="Suspicious SMS or email content..."></textarea>
+
+            <label for="all-url">URL / Domain (optional)</label>
+            <input type="text" id="all-url" placeholder="https://example.com/..." autocomplete="off" />
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="all-live-check" />
+              <span>Run optional live DNS &amp; SSL check for URL</span>
+            </label>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="all-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Run Combined Scan</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-all">Clear</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Results Display Panel -->
+      <section class="panel result-panel" aria-live="polite">
+        <div id="result-placeholder" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </div>
+          <h3>Ready to Scan</h3>
+          <p>Enter a suspicious message or URL on the left — or click a sample button to see how ScamShield scores threats.</p>
+        </div>
+
+        <div id="result-loading" class="empty-state hidden">
+          <div class="spinner" aria-hidden="true"></div>
+          <h3>Analyzing indicators...</h3>
+          <p>Evaluating heuristic rules, patterns, and metadata.</p>
+        </div>
+
+        <div id="result-error" class="error-banner hidden" role="alert"></div>
+        <div id="result-content" class="hidden"></div>
+      </section>
+    </div>
+
+    <!-- History View -->
+    <section class="panel history-panel hidden" id="history-workspace">
+      <div class="history-toolbar">
+        <div>
+          <h2>Scan History</h2>
+          <p>Saved locally in SQLite (<code>scans.db</code>). Click any entry to inspect its full report.</p>
+        </div>
+        <div class="history-controls">
+          <select id="history-filter" aria-label="Filter scan history by type">
+            <option value="">All Types</option>
+            <option value="message">Messages</option>
+            <option value="url">URLs</option>
+          </select>
+          <input type="search" id="history-search" placeholder="Search history..." aria-label="Search scan history" />
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-history">Clear All</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Target</th>
+              <th>Fake or Not?</th>
+              <th>Score</th>
+              <th>Risk Level</th>
+              <th>Scanned At (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+      <div id="history-empty" class="empty-state hidden">
+        <h3>No scans recorded yet</h3>
+        <p>Run a message or URL scan and it will appear here automatically.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        <strong>Disclaimer:</strong> ScamShield uses local heuristic and pattern-based rules for educational and preliminary screening purposes.
+        It cannot guarantee 100% accuracy against new or sophisticated scams. Always verify sensitive requests through official channels.
+      </p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
