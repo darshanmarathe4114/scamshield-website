@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamShield — Fake Message &amp; URL Scanner</title>
+  <style>
+    :root {
+      --bg: #080e1d;
+      --surface: #0f172a;
+      --surface-elevated: #16213a;
+      --border: #233252;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --safe: #10b981;
+      --safe-soft: rgba(16, 185, 129, 0.14);
+      --low: #38bdf8;
+      --low-soft: rgba(56, 189, 248, 0.14);
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 18px 45px rgba(2, 6, 23, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(680px circle at 12% 0%, rgba(20, 184, 166, 0.12), transparent 55%),
+        radial-gradient(620px circle at 92% 12%, rgba(56, 189, 248, 0.08), transparent 55%);
+      z-index: 0;
+    }
+
+    .container {
+      width: min(1220px, calc(100% - 2rem));
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .topbar {
+      border-bottom: 1px solid rgba(35, 50, 82, 0.85);
+      background: rgba(8, 14, 29, 0.78);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.95rem 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      display: grid;
+      place-items: center;
+      color: #04121b;
+      box-shadow: 0 8px 24px rgba(20, 184, 166, 0.3);
+    }
+
+    .logo svg { width: 24px; height: 24px; }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--safe);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+
+    .main-content { padding: 1.5rem 0 2.5rem; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-danger .stat-value { color: var(--danger); }
+    .stat-safe .stat-value { color: var(--safe); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.15rem;
+    }
+
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.62rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab svg { width: 16px; height: 16px; }
+    .tab:hover { color: var(--text); border-color: #36507d; }
+    .tab.active {
+      background: var(--accent-soft);
+      color: #5eead4;
+      border-color: var(--accent);
+    }
+
+    /* Panels */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header h2, .history-toolbar h2 {
+      margin: 0 0 0.3rem;
+      font-size: 1.12rem;
+    }
+
+    .panel-header p, .history-toolbar p {
+      margin: 0 0 1.1rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Form controls */
+    .scan-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .scan-form label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-top: 0.25rem;
+    }
+
+    .scan-form input[type="text"],
+    .scan-form textarea,
+    .history-controls select,
+    .history-controls input {
+      width: 100%;
+      background: #0a1224;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.72rem 0.88rem;
+      font-family: inherit;
+      font-size: 0.93rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .scan-form textarea { resize: vertical; min-height: 112px; }
+
+    .scan-form input[type="text"]:focus,
+    .scan-form textarea:focus,
+    .history-controls select:focus,
+    .history-controls input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 500 !important;
+      color: var(--muted) !important;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .sample-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.2rem;
+    }
+
+    .sample-label { font-size: 0.78rem; color: var(--muted); }
+
+    .chip {
+      padding: 0.28rem 0.65rem;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover { border-color: var(--accent); color: #5eead4; }
+
+    .form-actions {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 0.68rem 1.2rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary { background: var(--accent); color: #03211e; }
+    .btn-primary:hover { background: #2dd4bf; }
+    .btn-secondary {
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: #3f5d8f; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: #3b537d; }
+    .btn-danger-outline {
+      background: transparent;
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .btn-danger-outline:hover { background: var(--danger-soft); }
+    .btn-sm { padding: 0.35rem 0.65rem; font-size: 0.78rem; }
+
+    /* Result panel */
+    .result-panel { min-height: 360px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1.25rem;
+      color: var(--muted);
+    }
+
+    .empty-state h3 { margin: 0.75rem 0 0.35rem; color: var(--text); font-size: 1.05rem; }
+    .empty-state p { margin: 0 auto; max-width: 360px; font-size: 0.88rem; }
+
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto;
+      border-radius: 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+    }
+
+    .empty-icon svg { width: 24px; height: 24px; }
+
+    .error-banner {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+    }
+
+    .result-card + .result-card {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Fake / Not Fake Banner */
+    .fake-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+    }
+
+    .fake-banner-left { display: flex; align-items: center; gap: 0.7rem; }
+
+    .fake-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .fake-title { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: 0.02em; }
+    .fake-sub { margin: 0.1rem 0 0; font-size: 0.78rem; opacity: 0.9; }
+
+    .fake-banner.is-fake {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+    }
+    .fake-banner.is-fake .fake-icon { background: var(--danger); color: #fff; }
+
+    .fake-banner.is-safe {
+      background: var(--safe-soft);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #a7f3d0;
+    }
+    .fake-banner.is-safe .fake-icon { background: var(--safe); color: #032117; }
+
+    .fake-pill {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(2, 6, 23, 0.38);
+      white-space: nowrap;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      flex-wrap: wrap;
+    }
+
+    .gauge-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+    .gauge-wrap svg { width: 108px; height: 108px; transform: rotate(-90deg); }
+    .gauge-track { fill: none; stroke: #1e2c4a; stroke-width: 9; }
+    .gauge-progress { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.65s ease; }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+
+    .gauge-score { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .gauge-max { font-size: 0.7rem; color: var(--muted); }
+    .result-summary { flex: 1; min-width: 180px; }
+
+    .result-badges {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .badge-type { background: var(--surface-elevated); color: #cbd5e1; border: 1px solid var(--border); }
+    .badge-high { background: var(--danger-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-low { background: var(--low-soft); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-safe { background: var(--safe-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    .result-verdict { margin: 0.15rem 0 0.35rem; font-size: 0.94rem; color: var(--text); }
+    .result-target {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .result-actions { display: flex; gap: 0.5rem; margin: 0.95rem 0; flex-wrap: wrap; }
+
+    .section-heading {
+      margin: 1rem 0 0.5rem;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .findings-list { display: flex; flex-direction: column; gap: 0.55rem; }
+
+    .finding-item {
+      background: #0b1326;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+    }
+
+    .finding-item.sev-high { border-left-color: var(--danger); }
+    .finding-item.sev-medium { border-left-color: var(--warning); }
+    .finding-item.sev-low { border-left-color: var(--low); }
+    .finding-item.sev-info { border-left-color: var(--safe); }
+
+    .finding-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+    .finding-title { font-size: 0.88rem; font-weight: 600; }
+    .finding-pts { font-size: 0.74rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .finding-detail { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--muted); word-break: break-word; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+    .meta-item {
+      background: #0b1326;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.48rem 0.7rem;
+      font-size: 0.8rem;
+    }
+    .meta-key { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; display: block; }
+    .meta-val { color: var(--text); word-break: break-word; font-weight: 500; }
+
+    .rec-list { margin: 0; padding-left: 1.2rem; color: #cbd5e1; font-size: 0.85rem; }
+    .rec-list li + li { margin-top: 0.25rem; }
+
+    /* History table */
+    .history-toolbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .history-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .history-controls select { width: auto; min-width: 145px; }
+    .history-controls input { width: 210px; }
+    .table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .history-table th, .history-table td {
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .history-table th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: #0b1326;
+    }
+    .history-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .history-target {
+      max-width: 340px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+    .row-actions { display: flex; gap: 0.4rem; }
+
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.4rem;
+      right: 1.4rem;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 1rem;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow);
+      z-index: 50;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 920px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .meta-grid { grid-template-columns: 1fr; }
+      .history-controls input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3Z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>ScamShield</h1>
+          <p class="subtitle">Fake Message &amp; URL Scanner</p>
+        </div>
+      </div>
+      <div class="status-pill" title="All analysis runs locally inside your browser">
+        <span class="pulse-dot"></span>
+        Local &amp; Private • Single-Page Heuristic Engine
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Dashboard KPI Cards -->
+    <section class="stats-grid" aria-label="Scan statistics">
+      <div class="stat-card">
+        <span class="stat-label">Total Scans</span>
+        <strong class="stat-value" id="stat-total">0</strong>
+      </div>
+      <div class="stat-card stat-danger">
+        <span class="stat-label">High Risk</span>
+        <strong class="stat-value" id="stat-high">0</strong>
+      </div>
+      <div class="stat-card stat-safe">
+        <span class="stat-label">Safe / Low Risk</span>
+        <strong class="stat-value" id="stat-safe">0</strong>
+      </div>
+    </section>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Scanner sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Message Scanner
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="url">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        URL Scanner
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="all">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Combined Scan
+      </button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </button>
+    </nav>
+
+    <!-- Main Workspace Layout -->
+    <div class="workspace-grid" id="scanner-workspace">
+      <section class="panel input-panel">
+        <!-- Message Scanner Panel -->
+        <div class="tab-panel active" id="panel-message">
+          <div class="panel-header">
+            <h2>Fake Message / SMS Scanner</h2>
+            <p>Detect phishing wording, OTP scams, prize lures, urgency traps, and embedded risky links.</p>
+          </div>
+          <form id="form-message" class="scan-form">
+            <label for="msg-sender">Sender Email (optional)</label>
+            <input type="text" id="msg-sender" placeholder="e.g. bank-alerts@gmail.com" autocomplete="off" />
+
+            <label for="msg-text">Message Text</label>
+            <textarea id="msg-text" rows="6" placeholder="Paste the suspicious SMS, WhatsApp, or email text here..."></textarea>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="msg-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="sample-row">
+              <span class="sample-label">Try sample:</span>
+              <button type="button" class="chip" data-sample="msg-phish">Bank Phishing</button>
+              <button type="button" class="chip" data-sample="msg-prize">Lottery Scam</button>
+              <button type="button" class="chip" data-sample="msg-safe">Safe Message</button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Scan Message</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-message">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- URL Scanner Panel -->
+        <div class="tab-panel" id="panel-url">
+          <div class="panel-header">
+            <h2>Fake URL Scanner</h2>
+            <p>Checks HTTPS, raw IP hosts, lookalike brand typosquatting, URL shorteners, risky TLDs, keywords, and domain entropy.</p>
+          </div>
+          <form id="form-url" class="scan-form">
+            <label for="url-input">Website URL or Domain</label>
+            <input type="text" id="url-input" placeholder="e.g. http://paypa1-secure-verify.xyz/login" autocomplete="off" />
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="url-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="sample-row">
+              <span class="sample-label">Try sample:</span>
+              <button type="button" class="chip" data-sample="url-fake">Fake PayPal</button>
+              <button type="button" class="chip" data-sample="url-ip">IP Login Link</button>
+              <button type="button" class="chip" data-sample="url-safe">Official Site</button>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Scan URL</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-url">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Combined Scan Panel -->
+        <div class="tab-panel" id="panel-all">
+          <div class="panel-header">
+            <h2>Combined Message &amp; URL Scan</h2>
+            <p>Submit a message, a URL, or both together to analyze them in one pass.</p>
+          </div>
+          <form id="form-all" class="scan-form">
+            <label for="all-message">Message Text (optional)</label>
+            <textarea id="all-message" rows="4" placeholder="Suspicious SMS or email content..."></textarea>
+
+            <label for="all-url">URL / Domain (optional)</label>
+            <input type="text" id="all-url" placeholder="https://example.com/..." autocomplete="off" />
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="all-show-verdict" checked />
+              <span>Show clear <strong>Fake / Not Fake</strong> verdict banner</span>
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Run Combined Scan</button>
+              <button type="button" class="btn btn-ghost" data-clear="form-all">Clear</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Results Display Panel -->
+      <section class="panel result-panel" aria-live="polite">
+        <div id="result-placeholder" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </div>
+          <h3>Ready to Scan</h3>
+          <p>Enter a suspicious message or URL on the left — or click a sample button to see how ScamShield scores threats.</p>
+        </div>
+
+        <div id="result-error" class="error-banner hidden" role="alert"></div>
+        <div id="result-content" class="hidden"></div>
+      </section>
+    </div>
+
+    <!-- History View -->
+    <section class="panel history-panel hidden" id="history-workspace">
+      <div class="history-toolbar">
+        <div>
+          <h2>Scan History</h2>
+          <p>Saved locally in your browser (<code>localStorage</code>). Click any entry to inspect its full report.</p>
+        </div>
+        <div class="history-controls">
+          <select id="history-filter" aria-label="Filter scan history by type">
+            <option value="">All Types</option>
+            <option value="message">Messages</option>
+            <option value="url">URLs</option>
+          </select>
+          <input type="search" id="history-search" placeholder="Search history..." aria-label="Search scan history" />
+          <button type="button" class="btn btn-danger-outline" id="btn-clear-history">Clear All</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Target</th>
+              <th>Fake or Not?</th>
+              <th>Score</th>
+              <th>Risk Level</th>
+              <th>Scanned At (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+      <div id="history-empty" class="empty-state hidden">
+        <h3>No scans recorded yet</h3>
+        <p>Run a message or URL scan and it will appear here automatically.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        <strong>Disclaimer:</strong> ScamShield uses local heuristic and pattern-based rules for educational and preliminary screening purposes.
+        It cannot guarantee 100% accuracy against new or sophisticated scams. Always verify sensitive requests through official channels.
+      </p>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const STORAGE_KEY = "scamshield_single_page_history_v1";
+
+    const SAMPLES = {
+      "msg-phish": {
+        sender: "bank-alerts@gmail.com",
+        message:
+          "URGENT FINAL WARNING!! Your bank account will be suspended within 24 hours due to unauthorized login. Verify your account and share your OTP immediately at http://paypa1-secure-verify.xyz/login.",
+      },
+      "msg-prize": {
+        sender: "",
+        message:
+          "Congratulations! You have won $5,000 free cash prize in our lucky draw! Click here to claim your reward now: https://bit.ly/claim-prize-now !!!",
+      },
+      "msg-safe": {
+        sender: "",
+        message:
+          "Hey! Are we still meeting at the coffee shop around 4 PM today to go over the project slides?",
+      },
+      "url-fake": "http://paypa1-account-verify-login.xyz/webscr/confirm",
+      "url-ip": "http://198.51.100.42:8080/bank/login.php",
+      "url-safe": "https://www.wikipedia.org/wiki/Phishing",
+    };
+
+    const SUSPICIOUS_TLDS = new Set([
+      "xyz", "top", "tk", "ml", "ga", "cf", "gq", "click", "link", "vip", "loan",
+      "win", "bid", "buzz", "icu", "zip", "mov", "work", "cam", "quest", "sbs",
+      "cfd", "rest", "surf", "fit", "support", "party", "date", "review",
+    ]);
+
+    const URL_SHORTENERS = new Set([
+      "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
+      "shorturl.at", "rb.gy", "cutt.ly", "tiny.cc", "rebrand.ly", "soo.gd",
+      "s2r.co", "clck.ru", "lnkd.in", "bit.do",
+    ]);
+
+    const SUSPICIOUS_KEYWORDS = [
+      "login", "signin", "sign-in", "verify", "verification", "update", "secure",
+      "account", "password", "passwd", "bank", "banking", "wallet", "crypto",
+      "bonus", "free", "gift", "prize", "claim", "winner", "urgent", "suspend",
+      "suspended", "locked", "unlock", "confirm", "refund", "invoice", "billing",
+      "payment", "otp", "kyc", "tax", "support", "helpdesk", "webscr", "ebayisapi",
+    ];
+
+    const IMPERSONATED_BRANDS = {
+      paypal: ["paypal.com", "paypal.me"],
+      google: ["google.com", "google.co.in", "google.co.uk", "youtube.com", "gmail.com"],
+      amazon: ["amazon.com", "amazon.in", "amazon.co.uk", "amazon.de", "amzn.to"],
+      apple: ["apple.com", "icloud.com"],
+      microsoft: ["microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com"],
+      netflix: ["netflix.com"],
+      meta: ["facebook.com", "instagram.com", "whatsapp.com", "meta.com"],
+      facebook: ["facebook.com", "fb.com"],
+      instagram: ["instagram.com"],
+      whatsapp: ["whatsapp.com", "wa.me"],
+      chase: ["chase.com"],
+      wellsfargo: ["wellsfargo.com"],
+      bankofamerica: ["bankofamerica.com"],
+      coinbase: ["coinbase.com"],
+      binance: ["binance.com"],
+      dhl: ["dhl.com"],
+      fedex: ["fedex.com"],
+      usps: ["usps.com"],
+      ups: ["ups.com"],
+    };
+
+    const TRUSTED_DOMAINS = new Set(Object.values(IMPERSONATED_BRANDS).flat());
+
+    const SIGNAL_RULES = [
+      ["Urgency & threat language", "medium", 16, [
+        /\burgent(?:ly)?\b/i, /\bimmediate(?:ly)?\s+action\b/i, /\bact\s+now\b/i,
+        /\bfinal\s+(?:warning|notice|reminder)\b/i,
+        /\baccount\s+(?:will\s+be|has\s+been|is)\s+(?:suspended|locked|closed|disabled|blocked|frozen)\b/i,
+        /\bwithin\s+(?:\d+\s*(?:hours?|hrs?|minutes?|mins?)|24h)\b/i,
+        /\bexpires?\s+(?:today|soon|tonight|in\s+\d+)\b/i, /\blast\s+chance\b/i,
+      ]],
+      ["Credential & OTP harvesting", "high", 28, [
+        /\bshare\s+(?:your\s+)?(?:otp|pin|password|cvv|passcode)\b/i,
+        /\bverify\s+(?:your\s+)?(?:account|identity|bank|card|kyc|email|password|number)\b/i,
+        /\bconfirm\s+(?:your\s+)?(?:identity|credentials|billing|payment|card)\b/i,
+        /\bone[- ]time\s+(?:password|code|pin)\b/i,
+        /\b(?:kyc|pan|ssn|social\s+security)\s+(?:update|expired|pending|suspended|verify)\b/i,
+        /\bsend\s+(?:me\s+)?the\s+(?:\d+[- ]digit\s+)?code\b/i,
+        /\bupdate\s+your\s+(?:payment|billing|bank|card)\b/i,
+      ]],
+      ["Lottery, prize & giveaway lure", "high", 26, [
+        /\bcongratulations?\b/i, /\byou(?:'ve|\s+have)\s+won\b/i, /\bwinner\b/i,
+        /\blottery\b/i, /\bclaim\s+your\s+(?:prize|reward|bonus|gift|cash|refund)\b/i,
+        /\bfree\s+(?:iphone|gift\s*card|money|cash|voucher|bonus|crypto)\b/i,
+        /\bselected\s+(?:as\s+a|to\s+receive)\b/i, /\bjackpot\b/i,
+      ]],
+      ["Financial, crypto & payment bait", "medium", 20, [
+        /\bgift\s*cards?\b/i, /\bwire\s+transfer\b/i, /\bwestern\s+union\b/i,
+        /\bbitcoin|\bcrypto\b|\busdt\b|\bethereum\b/i,
+        /\bguaranteed\s+(?:profit|return|income)\b/i, /\bdouble\s+your\s+money\b/i,
+        /\bprocessing\s+fee\b/i, /\badvance\s+fee\b/i,
+        /\brefund\s+(?:of|pending|available)\b/i, /\bunpaid\s+(?:toll|invoice|tax|bill|balance)\b/i,
+        /\boverdue\b/i,
+      ]],
+      ["Package delivery & fake courier scam", "medium", 18, [
+        /\bpackage\s+(?:is\s+)?(?:on\s+hold|pending|undeliverable|delayed|waiting)\b/i,
+        /\bdelivery\s+(?:failed|attempt|suspended|fee|reschedule)\b/i,
+        /\bcustoms\s+(?:fee|duty|clearance)\b/i,
+        /\b(?:usps|ups|fedex|dhl|royal\s+mail|india\s+post)\b.{0,30}\b(?:parcel|package|delivery|link|address)\b/i,
+        /\bincorrect\s+(?:shipping\s+)?address\b/i,
+      ]],
+      ["Fake job / easy money lure", "medium", 20, [
+        /\bwork\s+from\s+home\b.{0,40}\b(?:daily|per\s+day|earn|\$?\d{3,})\b/i,
+        /\bearn\s+\$?\d{3,}\s*(?:daily|per\s+day|a\s+day|weekly)\b/i,
+        /\bpart[- ]time\s+job\b.{0,30}\b(?:like|review|telegram|whatsapp)\b/i,
+        /\bcontact\s+(?:us\s+)?on\s+(?:whatsapp|telegram)\b/i,
+        /\bno\s+experience\s+(?:needed|required)\b/i,
+      ]],
+      ["Authority impersonation / fear tactic", "high", 24, [
+        /\b(?:irs|tax\s+department|income\s+tax|customs|police|fbi|court|warrant|legal\s+action)\b/i,
+        /\barrest\s+warrant\b/i, /\blawsuit\b/i, /\bfraud\s+(?:alert|department|team)\b/i,
+        /\bunauthorized\s+(?:transaction|login|access|charge|purchase)\b/i,
+        /\bif\s+this\s+was\s+not\s+you\b/i,
+      ]],
+      ["Off-platform / click pressure", "low", 10, [
+        /\bclick\s+(?:here|the\s+link|below)\b/i, /\btap\s+(?:here|the\s+link)\b/i,
+        /\breply\s+(?:yes|stop|urgent|now)\b/i,
+        /\bdo\s+not\s+(?:share\s+this\s+with\s+anyone\s+else|tell\s+anyone)\b/i,
+      ]],
+    ];
+
+    const URL_REGEX = /(?:https?:\/\/[^\s<>'"()]+|www\.[^\s<>'"()]+|\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|info|xyz|top|tk|ml|ga|cf|gq|click|link|vip|loan|win|bid|buzz|icu|zip|mov|ru|cn|in|co|io|me|ly|gl|cc|shop|online|site|club)\b(?:\/[^\s<>'"()]*)?)/gi;
+
+    let lastResults = [];
+    let showFakeBanner = true;
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const toast = $("#toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.add("hidden"), 2500);
+    }
+
+    function loadHistoryStore() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryStore(items) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 200)));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+
+    function computeStats(items) {
+      const high = items.filter((i) => Number(i.score) >= 40).length;
+      const safe = items.length - high;
+      return { total: items.length, high_risk: high, safe };
+    }
+
+    function updateStatsUI() {
+      const stats = computeStats(loadHistoryStore());
+      $("#stat-total").textContent = stats.total;
+      $("#stat-high").textContent = stats.high_risk;
+      $("#stat-safe").textContent = stats.safe;
+    }
+
+    function classifyRisk(score) {
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      if (clamped >= 40) {
+        return ["High Risk", "Likely fake, scam, or malicious. Do not interact or share personal data."];
+      }
+      if (clamped >= 20) {
+        return ["Low Risk", "A few minor signals found. Exercise normal caution."];
+      }
+      return ["Safe", "No major scam or spoofing indicators detected by heuristic checks."];
+    }
+
+    function classifyFake(scanType, score) {
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      const noun = scanType === "url" ? "URL" : "MESSAGE";
+      if (clamped >= 40) return { is_fake: true, fake_status: "FAKE", fake_label: `FAKE ${noun}` };
+      return { is_fake: false, fake_status: "NOT FAKE", fake_label: `NOT FAKE (${noun} LOOKS SAFE)` };
+    }
+
+    function defaultRecommendations(scanType, riskLevel) {
+      if (riskLevel === "High Risk") {
+        return [
+          "Do not click links or reply directly to this message.",
+          "Never share OTPs, passwords, PINs, card numbers, or government IDs.",
+          scanType === "message"
+            ? "Block the sender and report the message to your provider (e.g., forward SMS to 7726 where supported)."
+            : "Visit the official website by typing its address manually instead of following this link.",
+        ];
+      }
+      if (riskLevel === "Low Risk") {
+        return [
+          "Everything looks mostly benign, but confirm unexpected requests before acting.",
+          "Keep your browser, OS, and SMS/email spam filters up to date.",
+        ];
+      }
+      return [
+        "No strong threat signals were detected, though heuristic scans cannot guarantee 100% safety.",
+        "Continue staying cautious with unsolicited messages and shortened links.",
+      ];
+    }
+
+    function buildResult({ scanType, target, score, findings, metadata }) {
+      const clamped = Math.max(0, Math.min(100, Math.round(score)));
+      const [risk_level, verdict] = classifyRisk(clamped);
+      const { is_fake, fake_status, fake_label } = classifyFake(scanType, clamped);
+      const order = { high: 0, medium: 1, low: 2, info: 3 };
+      const sorted = [...findings].sort(
+        (a, b) =>
+          (order[a.severity] !== undefined ? order[a.severity] : 4) -
+            (order[b.severity] !== undefined ? order[b.severity] : 4) ||
+          (b.points || 0) - (a.points || 0)
+      );
+      return {
+        id: Date.now() + Math.floor(Math.random() * 10000),
+        scan_type: scanType,
+        target,
+        score: clamped,
+        risk_level,
+        is_fake,
+        fake_status,
+        fake_label,
+        verdict,
+        findings: sorted,
+        metadata: metadata || {},
+        recommendations: defaultRecommendations(scanType, risk_level),
+        scanned_at: new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00"),
+      };
+    }
+
+    function shannonEntropy(str) {
+      if (!str) return 0;
+      const counts = {};
+      for (const ch of str) counts[ch] = (counts[ch] || 0) + 1;
+      const len = str.length;
+      return -Object.values(counts).reduce((sum, c) => sum + (c / len) * Math.log2(c / len), 0);
+    }
+
+    function isIpAddress(host) {
+      const clean = host.replace(/^\[|\]$/g, "");
+      if (/^(\d{1,3}\.){3}\d{1,3}$/.test(clean)) {
+        return clean.split(".").every((o) => Number(o) >= 0 && Number(o) <= 255);
+      }
+      return clean.includes(":");
+    }
+
+    function registrableDomain(hostname) {
+      const parts = hostname.toLowerCase().replace(/^\.+|\.+$/g, "").split(".");
+      if (parts.length <= 2) return parts.join(".");
+      const twoPart = new Set(["co", "com", "org", "net", "gov", "ac", "edu"]);
+      if (parts[parts.length - 1].length === 2 && twoPart.has(parts[parts.length - 2]) && parts.length >= 3) {
+        return parts.slice(-3).join(".");
+      }
+      return parts.slice(-2).join(".");
+    }
+
+    function isSubdomainOf(host, domain) {
+      const h = host.toLowerCase().replace(/\.$/, "");
+      return h === domain || h.endsWith("." + domain);
+    }
+
+    function leetNormalize(str) {
+      const map = { 0: "o", 1: "l", 3: "e", 4: "a", 5: "s", 7: "t", "@": "a", $: "s" };
+      return str.replace(/[013457@$]/g, (c) => map[c] || c);
+    }
+
+    function scanUrl(rawUrl) {
+      const cleaned = String(rawUrl || "").trim();
+      if (!cleaned) throw new Error("Please provide a URL to scan.");
+      if (cleaned.length > 2048) throw new Error("URL exceeds maximum allowed length (2048 characters).");
+
+      const hadScheme = /^[a-zA-Z][a-zA-Z0-9+.\-]*:\/\//.test(cleaned);
+      const normalized = hadScheme ? cleaned : "http://" + cleaned;
+      let parsed;
+      try {
+        parsed = new URL(normalized);
+      } catch {
+        throw new Error("That does not look like a valid URL or domain name.");
+      }
+
+      const scheme = parsed.protocol.replace(":", "").toLowerCase();
+      const hostname = (parsed.hostname || "").toLowerCase();
+      const path = parsed.pathname || "";
+      const query = parsed.search || "";
+
+      if (!hostname || hostname.includes(" ") || (!hostname.includes(".") && !isIpAddress(hostname))) {
+        throw new Error("That does not look like a valid URL or domain name.");
+      }
+
+      const findings = [];
+      let score = 0;
+      const ipHost = isIpAddress(hostname);
+      const regDomain = registrableDomain(hostname);
+
+      const add = (title, detail, severity = "medium", points = 0) => {
+        findings.push({ title, detail, severity, points });
+        score += points;
+      };
+
+      if (scheme !== "http" && scheme !== "https") {
+        add("Unusual URL scheme", `Uses '${scheme}://' instead of standard HTTPS/HTTP.`, "high", 35);
+      }
+      if (scheme === "http") {
+        if (hadScheme) add("Unencrypted HTTP connection", "The URL explicitly uses HTTP rather than HTTPS, leaving traffic unencrypted.", "medium", 18);
+        else add("Protocol not specified", "No 'https://' scheme was provided; verify the site uses HTTPS before signing in.", "low", 6);
+      }
+      if (ipHost) add("IP address used instead of domain", `Legitimate sites rarely serve login pages directly from an IP address (${hostname}).`, "high", 35);
+      if (cleaned.split("?")[0].split("#")[0].includes("@")) {
+        add("Embedded '@' symbol in URL", "Everything before '@' can be used as fake user info to disguise the real destination host.", "high", 35);
+      }
+      if (hostname.includes("xn--") || /[^\x00-\x7F]/.test(hostname)) {
+        add("Internationalized / Punycode domain", "Contains non-ASCII or 'xn--' characters that can be used in lookalike homograph attacks.", "high", 30);
+      }
+      if (URL_SHORTENERS.has(regDomain) || URL_SHORTENERS.has(hostname)) {
+        add("Shortened URL hides true destination", `'${regDomain}' masks the final URL. Attackers frequently hide phishing links behind shorteners.`, "medium", 22);
+      }
+
+      const tld = !ipHost && hostname.includes(".") ? hostname.split(".").pop() : "";
+      if (SUSPICIOUS_TLDS.has(tld)) {
+        add(`High-risk top-level domain (.${tld})`, `The '.${tld}' TLD is disproportionately abused for spam and throwaway phishing sites.`, "medium", 20);
+      }
+
+      const labels = ipHost ? [] : hostname.split(".");
+      const rootParts = regDomain.split(".").length;
+      const subCount = Math.max(0, labels.length - rootParts);
+      if (subCount >= 3) add("Excessive subdomains", `Found ${subCount} subdomains in '${hostname}', often used to push the real domain out of view.`, "medium", 18);
+      else if (subCount === 2) add("Multiple subdomains", `Found ${subCount} subdomains in '${hostname}'. Double-check the root domain '${regDomain}'.`, "low", 8);
+
+      if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+        add(`Non-standard port (${parsed.port})`, "Phishing kits and temporary servers commonly host pages on unusual ports.", "medium", 15);
+      }
+      if (cleaned.length > 100) add("Unusually long URL", `Length is ${cleaned.length} characters. Long URLs are often used to obscure suspicious parameters.`, "low", 12);
+      if (path.includes("//")) add("Double slash in URL path", "Unexpected '//' in the path can indicate an open redirect or obfuscated target.", "low", 10);
+
+      const hostBody = tld ? hostname.replace("." + tld, "") : hostname;
+      const hyphens = (hostBody.match(/-/g) || []).length;
+      if (hyphens >= 3) add("Heavy hyphen usage in domain", `Contains ${hyphens} hyphens in the hostname, a common trait of fake phishing domains.`, "medium", 14);
+      else if (hyphens === 2) add("Multiple hyphens in domain", "Check whether the official site uses hyphens in its domain name.", "low", 6);
+
+      const leetHost = leetNormalize(hostname);
+      let matchedBrand = null;
+      for (const [brand, officialDomains] of Object.entries(IMPERSONATED_BRANDS)) {
+        if (officialDomains.some((d) => isSubdomainOf(hostname, d))) continue;
+        if (hostname.includes(brand)) {
+          matchedBrand = brand;
+          add(`Possible '${brand}' brand impersonation`, `Contains '${brand}' but the root domain is '${regDomain}', not an official domain.`, "high", 28);
+          break;
+        }
+        if (leetHost.includes(brand)) {
+          matchedBrand = brand;
+          add(`Lookalike impersonation of '${brand}'`, `Hostname '${hostname}' uses character substitution to imitate '${brand}' outside its official domain.`, "high", 32);
+          break;
+        }
+      }
+
+      const combined = `${hostname}${path}${query}`.toLowerCase();
+      const matchedKeywords = [...new Set(SUSPICIOUS_KEYWORDS.filter((kw) => combined.includes(kw)))].sort();
+      if (matchedKeywords.length && !TRUSTED_DOMAINS.has(regDomain)) {
+        const pts = Math.min(28, matchedKeywords.length * 7);
+        add("Phishing-related keywords in URL", `Found terms: ${matchedKeywords.slice(0, 8).join(", ")}.`, matchedKeywords.length >= 3 ? "high" : "medium", pts);
+      }
+
+      const sld = regDomain.split(".")[0];
+      const entropy = Number(shannonEntropy(sld).toFixed(2));
+      if (!ipHost && sld.length >= 12 && entropy >= 3.6) {
+        add("High-randomness domain name", `Domain label '${sld}' has high character entropy (${entropy}), resembling auto-generated domains.`, "medium", 14);
+      }
+      if (/\.(?:exe|scr|bat|cmd|vbs|ps1|apk|msi|zip|rar)(?:$|\?)/i.test(path)) {
+        add("Direct executable or archive download", "The URL points directly to a potentially dangerous file extension.", "high", 25);
+      }
+      if (TRUSTED_DOMAINS.has(regDomain) && !matchedBrand && score < 20) {
+        add("Recognized official domain", `Root domain '${regDomain}' matches a widely known official service.`, "info", 0);
+      }
+      if (!findings.length) {
+        add("No obvious red flags found", "URL structure, TLD, and keywords appear normal under offline heuristic checks.", "info", 0);
+      }
+
+      return buildResult({
+        scanType: "url",
+        target: cleaned,
+        score,
+        findings,
+        metadata: {
+          normalized_url: normalized,
+          scheme: scheme.toUpperCase(),
+          hostname,
+          root_domain: regDomain,
+          tld: tld ? `.${tld}` : "N/A",
+          url_length: cleaned.length,
+          subdomain_count: subCount,
+          domain_entropy: entropy,
+        },
+      });
+    }
+
+    function extractUrls(text) {
+      const seen = new Set();
+      const out = [];
+      for (const raw of text.match(URL_REGEX) || []) {
+        const cleaned = raw.replace(/[.,;:!?)\]}"']+$/, "");
+        const key = cleaned.toLowerCase();
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          out.push(cleaned);
+        }
+      }
+      return out;
+    }
+
+    function scanMessage(text, sender = "") {
+      const cleaned = String(text || "").trim();
+      if (!cleaned) throw new Error("Please enter a message to scan.");
+      if (cleaned.length > 10000) throw new Error("Message exceeds maximum allowed length (10,000 characters).");
+
+      const findings = [];
+      let score = 0;
+      const categories = [];
+
+      const add = (title, detail, severity = "medium", points = 0) => {
+        findings.push({ title, detail, severity, points });
+        score += points;
+      };
+
+      for (const [cat, severity, points, patterns] of SIGNAL_RULES) {
+        const hits = [];
+        for (const rx of patterns) {
+          const m = cleaned.match(rx);
+          if (m) {
+            const snippet = m[0].replace(/\s+/g, " ").trim();
+            if (!hits.some((h) => h.toLowerCase() === snippet.toLowerCase())) hits.push(snippet);
+          }
+        }
+        if (hits.length) {
+          const bonus = Math.min(10, Math.max(0, hits.length - 1) * 4);
+          categories.push(cat);
+          add(cat, `Matched phrase(s): ${hits.slice(0, 4).map((h) => `'${h}'`).join(", ")}.`, severity, points + bonus);
+        }
+      }
+
+      const urls = extractUrls(cleaned);
+      const urlResults = [];
+      if (urls.length) {
+        let maxUrlScore = 0;
+        for (const u of urls.slice(0, 5)) {
+          try {
+            const res = scanUrl(u);
+            urlResults.push({ url: u, score: res.score, risk_level: res.risk_level });
+            maxUrlScore = Math.max(maxUrlScore, res.score);
+          } catch {
+            // Skip unparseable fragment
+          }
+        }
+        if (maxUrlScore >= 40) {
+          add("Suspicious link inside message", `Found ${urls.length} URL(s); highest URL risk score is ${maxUrlScore}/100.`, "high", Math.min(40, Math.round(maxUrlScore * 0.55)));
+        } else if (maxUrlScore >= 20) {
+          add("Embedded link requires caution", `Found ${urls.length} URL(s) in the message; verify the destination before clicking.`, "low", 12);
+        } else {
+          add("Embedded link(s) detected", `Found ${urls.length} URL(s), none flagged high-risk individually.`, "info", 0);
+        }
+      }
+
+      const letters = cleaned.match(/[A-Za-z]/g) || [];
+      if (letters.length >= 20) {
+        const upperRatio = letters.filter((c) => c === c.toUpperCase()).length / letters.length;
+        if (upperRatio >= 0.55) add("Excessive ALL CAPS text", `${Math.round(upperRatio * 100)}% of letters are uppercase — often used to create panic.`, "low", 12);
+      }
+
+      const excl = (cleaned.match(/!/g) || []).length;
+      if (excl >= 3) add("Excessive exclamation marks", `Message contains ${excl} exclamation marks, typical of spam lures.`, "low", 8);
+
+      const money = cleaned.match(/(?:\$|€|£|₹|USD|INR|GBP|EUR)\s?\d[\d,]*(?:\.\d{2})?/gi) || [];
+      if (money.length && categories.length >= 1) {
+        add("Monetary amount combined with lure/urgency", `Mentions ${money.slice(0, 3).join(", ")} alongside suspicious wording.`, "low", 8);
+      }
+
+      const senderClean = String(sender || "").trim();
+      if (senderClean && /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(senderClean)) {
+        const domain = senderClean.split("@")[1].toLowerCase();
+        const freeMail = new Set(["gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "proton.me", "mail.com"]);
+        const mentionsBrand = /\b(?:bank|paypal|amazon|irs|apple|microsoft|netflix|fedex|ups|usps|dhl)\b/i.test(cleaned);
+        if (freeMail.has(domain) && mentionsBrand) {
+          add("Official-sounding message from free email provider", `Sender uses '${domain}' while referencing a major brand or institution.`, "high", 22);
+        }
+      }
+
+      if (!findings.length) add("No scam patterns detected", "Message wording, links, and formatting appear clean under heuristic checks.", "info", 0);
+
+      return buildResult({
+        scanType: "message",
+        target: cleaned.length <= 140 ? cleaned : cleaned.slice(0, 137) + "...",
+        score,
+        findings,
+        metadata: {
+          character_count: cleaned.length,
+          word_count: cleaned.split(/\s+/).length,
+          sender: senderClean || "Not provided",
+          categories_triggered: categories,
+          embedded_urls: urlResults,
+        },
+      });
+    }
+
+    function riskMeta(level) {
+      if (level === "High Risk") return { cls: "badge-high", color: "#ef4444" };
+      if (level === "Low Risk") return { cls: "badge-low", color: "#38bdf8" };
+      return { cls: "badge-safe", color: "#10b981" };
+    }
+
+    function fakeMeta(result) {
+      const noun = result.scan_type === "url" ? "URL" : "MESSAGE";
+      const status = Number(result.score) >= 40 ? "FAKE" : "NOT FAKE";
+      if (status === "FAKE") {
+        return {
+          status,
+          label: `FAKE ${noun}`,
+          bannerCls: "is-fake",
+          badgeCls: "badge-high",
+          icon: "✕",
+          sub: `This ${noun.toLowerCase()} shows strong scam or spoofing indicators.`,
+        };
+      }
+      return {
+        status,
+        label: `NOT FAKE (${noun} LOOKS SAFE)`,
+        bannerCls: "is-safe",
+        badgeCls: "badge-safe",
+        icon: "✓",
+        sub: `No major fake or scam signs detected in this ${noun.toLowerCase()}.`,
+      };
+    }
+
+    function switchTab(tabName) {
+      $$(".tab").forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+      const isHistory = tabName === "history";
+      $("#scanner-workspace").classList.toggle("hidden", isHistory);
+      $("#history-workspace").classList.toggle("hidden", !isHistory);
+      if (isHistory) renderHistoryTable();
+      else $$(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabName}`));
+    }
+
+    function setResultState(state, message = "") {
+      $("#result-placeholder").classList.toggle("hidden", state !== "empty");
+      $("#result-content").classList.toggle("hidden", state !== "content");
+      const err = $("#result-error");
+      err.classList.toggle("hidden", state !== "error");
+      if (state === "error") err.textContent = message;
+    }
+
+    function renderMetadata(metadata) {
+      if (!metadata || typeof metadata !== "object") return "";
+      const entries = Object.entries(metadata).filter(([k, v]) => {
+        if (v === null || v === undefined || v === "" || k === "embedded_urls") return false;
+        if (Array.isArray(v) && v.length === 0) return false;
+        return true;
+      });
+      let html = "";
+      if (entries.length) {
+        html += `<h4 class="section-heading">Scan Details</h4><div class="meta-grid">`;
+        for (const [k, v] of entries) {
+          const label = k.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+          const val = Array.isArray(v) ? v.join(", ") : String(v);
+          html += `<div class="meta-item"><span class="meta-key">${escapeHtml(label)}</span><span class="meta-val">${escapeHtml(val)}</span></div>`;
+        }
+        html += `</div>`;
+      }
+      if (Array.isArray(metadata.embedded_urls) && metadata.embedded_urls.length) {
+        html += `<h4 class="section-heading">Embedded URLs Checked</h4><div class="findings-list">`;
+        for (const u of metadata.embedded_urls) {
+          const rm = riskMeta(u.risk_level);
+          html += `<div class="finding-item"><div class="finding-top"><span class="finding-title" style="word-break:break-all;font-family:monospace;">${escapeHtml(u.url)}</span><span class="badge ${rm.cls}">${escapeHtml(u.score)}/100</span></div></div>`;
+        }
+        html += `</div>`;
+      }
+      return html;
+    }
+
+    function renderSingleResult(result, idx) {
+      const score = Math.max(0, Math.min(100, Number(result.score) || 0));
+      const rm = riskMeta(result.risk_level);
+      const fm = fakeMeta(result);
+      const radius = 44;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (score / 100) * circumference;
+
+      const banner = showFakeBanner
+        ? `<div class="fake-banner ${fm.bannerCls}" role="status">
+            <div class="fake-banner-left">
+              <span class="fake-icon" aria-hidden="true">${fm.icon}</span>
+              <div><p class="fake-title">${escapeHtml(fm.label)}</p><p class="fake-sub">${escapeHtml(fm.sub)}</p></div>
+            </div>
+            <span class="fake-pill">${escapeHtml(fm.status)}</span>
+          </div>`
+        : "";
+
+      const findingsHtml = (result.findings || []).map((f) => `
+        <div class="finding-item sev-${escapeHtml(f.severity || "info")}">
+          <div class="finding-top">
+            <span class="finding-title">${escapeHtml(f.title)}</span>
+            <span class="finding-pts">${f.points > 0 ? `+${f.points} risk` : "info"}</span>
+          </div>
+          <p class="finding-detail">${escapeHtml(f.detail)}</p>
+        </div>`).join("");
+
+      const recsHtml = (result.recommendations || []).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
+
+      return `<article class="result-card">
+        ${banner}
+        <div class="result-header">
+          <div class="gauge-wrap" aria-label="Risk score ${score} out of 100">
+            <svg viewBox="0 0 108 108">
+              <circle class="gauge-track" cx="54" cy="54" r="${radius}"></circle>
+              <circle class="gauge-progress" cx="54" cy="54" r="${radius}" stroke="${rm.color}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
+            </svg>
+            <div class="gauge-center"><span class="gauge-score" style="color:${rm.color}">${score}</span><span class="gauge-max">/ 100</span></div>
+          </div>
+          <div class="result-summary">
+            <div class="result-badges">
+              <span class="badge badge-type">${escapeHtml(result.scan_type)}</span>
+              <span class="badge ${rm.cls}">${escapeHtml(result.risk_level)}</span>
+            </div>
+            <p class="result-verdict">${escapeHtml(result.verdict)}</p>
+            <p class="result-target">${escapeHtml(result.target)}</p>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-copy-idx="${idx}">Copy Summary</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-export-idx="${idx}">Download JSON Report</button>
+        </div>
+        <h4 class="section-heading">Findings Breakdown (${(result.findings || []).length})</h4>
+        <div class="findings-list">${findingsHtml}</div>
+        ${renderMetadata(result.metadata)}
+        ${recsHtml ? `<h4 class="section-heading">Safety Recommendations</h4><ul class="rec-list">${recsHtml}</ul>` : ""}
+      </article>`;
+    }
+
+    function displayResults(results) {
+      lastResults = Array.isArray(results) ? results : [results];
+      const container = $("#result-content");
+      container.innerHTML = lastResults.map((r, i) => renderSingleResult(r, i)).join("");
+      setResultState("content");
+
+      container.querySelectorAll("[data-copy-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const res = lastResults[Number(btn.dataset.copyIdx)];
+          if (!res) return;
+          const fm = fakeMeta(res);
+          const lines = [
+            `ScamShield ${res.scan_type.toUpperCase()} Scan`,
+            `Verdict: ${fm.label} (${fm.status})`,
+            `Target: ${res.target}`,
+            `Risk Score: ${res.score}/100 (${res.risk_level})`,
+            `Details: ${res.verdict}`,
+            `Findings:`,
+            ...(res.findings || []).map((f) => `- [${f.severity.toUpperCase()}] ${f.title}: ${f.detail}`),
+          ];
+          const text = lines.join("\n");
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              () => showToast("Scan summary copied to clipboard."),
+              () => showToast("Could not access clipboard.")
+            );
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand("copy");
+              showToast("Scan summary copied to clipboard.");
+            } catch {
+              showToast("Copy is not supported in this browser.");
+            }
+            ta.remove();
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-export-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const res = lastResults[Number(btn.dataset.exportIdx)];
+          if (!res) return;
+          const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `scamshield-${res.scan_type}-report.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("JSON report downloaded.");
+        });
+      });
+    }
+
+    function recordAndShow(results) {
+      const history = loadHistoryStore();
+      const updated = [...results].reverse().concat(history);
+      saveHistoryStore(updated);
+      updateStatsUI();
+      displayResults(results);
+    }
+
+    function renderHistoryTable() {
+      const typeFilter = $("#history-filter").value;
+      const term = $("#history-search").value.trim().toLowerCase();
+      const items = loadHistoryStore().filter((item) => {
+        if (typeFilter && item.scan_type !== typeFilter) return false;
+        if (!term) return true;
+        return (
+          (item.target || "").toLowerCase().includes(term) ||
+          (item.risk_level || "").toLowerCase().includes(term) ||
+          (item.scan_type || "").toLowerCase().includes(term)
+        );
+      });
+
+      const tbody = $("#history-tbody");
+      const empty = $("#history-empty");
+      if (!items.length) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      tbody.innerHTML = items.map((item) => {
+        const rm = riskMeta(item.risk_level);
+        const fm = fakeMeta(item);
+        const dt = (item.scanned_at || "").replace("T", " ").replace("+00:00", "");
+        return `<tr>
+          <td><span class="badge badge-type">${escapeHtml(item.scan_type)}</span></td>
+          <td class="history-target" title="${escapeHtml(item.target)}">${escapeHtml(item.target)}</td>
+          <td><span class="badge ${fm.badgeCls}">${escapeHtml(fm.status)}</span></td>
+          <td><strong>${escapeHtml(item.score)}</strong>/100</td>
+          <td><span class="badge ${rm.cls}">${escapeHtml(item.risk_level)}</span></td>
+          <td>${escapeHtml(dt)}</td>
+          <td><div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-view-id="${item.id}">View</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" data-delete-id="${item.id}">Delete</button>
+          </div></td>
+        </tr>`;
+      }).join("");
+
+      tbody.querySelectorAll("[data-view-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rec = loadHistoryStore().find((x) => x.id === Number(btn.dataset.viewId));
+          if (!rec) return;
+          switchTab(rec.scan_type);
+          displayResults([rec]);
+        });
+      });
+
+      tbody.querySelectorAll("[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.deleteId);
+          saveHistoryStore(loadHistoryStore().filter((x) => x.id !== id));
+          updateStatsUI();
+          renderHistoryTable();
+          showToast("Scan deleted.");
+        });
+      });
+    }
+
+    // Bind events
+    $$(".tab").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    $$("[data-sample]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.sample;
+        if (key.startsWith("msg-")) {
+          $("#msg-sender").value = SAMPLES[key].sender;
+          $("#msg-text").value = SAMPLES[key].message;
+        } else if (key.startsWith("url-")) {
+          $("#url-input").value = SAMPLES[key];
+        }
+      });
+    });
+
+    $$("[data-clear]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const form = document.getElementById(btn.dataset.clear);
+        if (form) form.reset();
+        setResultState("empty");
+      });
+    });
+
+    $("#form-message").addEventListener("submit", (e) => {
+      e.preventDefault();
+      showFakeBanner = $("#msg-show-verdict").checked;
+      try {
+        recordAndShow([scanMessage($("#msg-text").value, $("#msg-sender").value)]);
+      } catch (err) {
+        setResultState("error", err.message);
+      }
+    });
+
+    $("#form-url").addEventListener("submit", (e) => {
+      e.preventDefault();
+      showFakeBanner = $("#url-show-verdict").checked;
+      try {
+        recordAndShow([scanUrl($("#url-input").value)]);
+      } catch (err) {
+        setResultState("error", err.message);
+      }
+    });
+
+    $("#form-all").addEventListener("submit", (e) => {
+      e.preventDefault();
+      showFakeBanner = $("#all-show-verdict").checked;
+      const msg = $("#all-message").value.trim();
+      const url = $("#all-url").value.trim();
+      if (!msg && !url) {
+        setResultState("error", "Enter at least a message or a URL to scan.");
+        return;
+      }
+      try {
+        const results = [];
+        if (msg) results.push(scanMessage(msg));
+        if (url) results.push(scanUrl(url));
+        recordAndShow(results);
+      } catch (err) {
+        setResultState("error", err.message);
+      }
+    });
+
+    $("#history-filter").addEventListener("change", renderHistoryTable);
+    $("#history-search").addEventListener("input", renderHistoryTable);
+    $("#btn-clear-history").addEventListener("click", () => {
+      if (!loadHistoryStore().length) return;
+      if (!confirm("Delete all saved scan history records?")) return;
+      saveHistoryStore([]);
+      updateStatsUI();
+      renderHistoryTable();
+      showToast("All scan history cleared.");
+    });
+
+    updateStatsUI();
+  })();
+  </script>
+</body>
+</html>
